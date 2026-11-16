@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The build also runs upstream's `finalize` suite, which exercises
+  `wasm-emscripten-finalize`.
+- The README said every upstream test suite ran except two; it now names the
+  ones that do.
+
 ## [132-1] - 2026-09-26
 
 Initial release — Binaryen 132 as a single self-contained binary, built natively

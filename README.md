@@ -88,6 +88,9 @@ The [Releases](https://github.com/unpins/binaryen/releases) page has standalone 
   program documents its own options under `--help`.
 - **Windows** is built with mingw: Binaryen is portable C++20 with no external
   dependency, so it cross-compiles as-is.
-- Upstream's tests run during the build on every platform whose binaries the
-  build machine can execute: all of them except the WebAssembly spec suite and
-  the `wasm2js` suite, which together take most of an hour.
+- The mimalloc allocator of upstream's own Linux release binaries is not built
+  in: the CMake option is off by default and nixpkgs leaves it off.
+- **Tests:** part of upstream's suite (the per-program suites, `finalize` and
+  the gtest unit tests) runs on native builds and is skipped on cross targets
+  the build host can't execute; the WebAssembly spec and `wasm2js` suites are
+  left out, as together they take most of an hour.
