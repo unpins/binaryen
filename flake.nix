@@ -35,13 +35,13 @@
         hash = "sha256-8VirKLRro0iST58Rfg17u4tTO57KNC/7F/NB43dZ7w4=";
       };
 
-      # nixpkgs is at 129; this is 132, the current release. Same derivation,
-      # newer source.
+      # nixpkgs is at 129; this is 132. Same derivation, newer source.
       binaryenFor = pkgs: scope:
         let
           # Run upstream's own suite wherever the build host can execute what it
-          # just built — never under qemu, so the crosses skip it. nixpkgs' own
-          # condition (isLinux || isDarwin) would demand it on all nine targets.
+          # just built — never under qemu, so the crosses it can't run skip it
+          # (i686 runs). nixpkgs' own condition (isLinux || isDarwin) would demand
+          # it on every target but Windows.
           doCheck = scope.stdenv.buildPlatform.canExecute scope.stdenv.hostPlatform;
         in
         scope.binaryen.overrideAttrs (old: {
@@ -62,37 +62,33 @@
           # them from the ordinary set instead — they only have to run here.
           nativeCheckInputs = [ pkgs.lit pkgs.nodejs pkgs.filecheck ];
 
-          # 132 dropped the wasm-lld suite: `scripts/test/lld.py` is gone and
-          # `lld` is no longer a suite in check.py. nixpkgs still patches that
-          # file (`--replace-fail` → "file does not exist", configure dies) and
-          # still asks for the suite, so both are restated here. The rest is
-          # nixpkgs' recipe: vendored gtest out, system gtest in, and the spec
+          # 132 renamed the wasm-lld suite to `finalize` (lld.py -> finalize.py),
+          # so nixpkgs' edit of lld.py and its `lld` entry are restated here for
+          # the new name. The rest is nixpkgs' recipe: vendored gtest out (and
+          # gmock, which 132 added next to it), system gtest in, and the spec
           # testsuite linked in place of the submodule — at the very rev 132's
           # own .gitmodules pins, which is still the one nixpkgs fetches.
           #
-          # The vendored-gtest cut has to take gmock with it: 132 declares gmock
-          # and gmock_main next to gtest, out of the same unfetched googletest
-          # submodule, so deleting only the gtest lines leaves CMake looking for
-          # `googletest/googlemock/src/gmock-all.cc` and generate fails. Both
-          # come from the system gtest in checkInputs instead.
-          #
           # Branched in nix and not in shell on purpose: `${testsuiteFor pkgs}`
           # inside one string makes the spec testsuite an input of every cross
-          # too — fetched on all six targets that never run a test.
+          # too — fetched on all five targets that never run a test.
+          patches = (old.patches or [ ]) ++ pkgs.lib.optionals doCheck [
+            ./patches/tests-system-gtest.patch
+            ./patches/tests-finalize-basename.patch
+          ];
           preConfigure =
             if doCheck then ''
-              sed -i '/gtest/d;/gmock/d' third_party/CMakeLists.txt
               rmdir test/spec/testsuite
               ln -s ${testsuiteFor pkgs} test/spec/testsuite
             '' else ''
               cmakeFlagsArray+=(-DBUILD_TESTS=0)
             '';
 
-          # nixpkgs' set minus `lld` (gone), `spec` and `wasm2js`. Those two are
-          # thousands of cases each and carried the whole 48 min the full run
-          # cost here — on every native target, since a check that runs is a
-          # check that runs in CI too. What is left still drives each program
-          # end to end.
+          # nixpkgs' set (`lld` now `finalize`) minus `spec` and `wasm2js`. Those
+          # two are thousands of cases each and carried the whole 48 min the full
+          # run cost here — on every native target, since a check that runs is a
+          # check that runs in CI too. Programs with no suite of their own in this
+          # set get only `version`.
           tests = [
             "version"
             "wasm-opt"
@@ -102,6 +98,7 @@
             "ctor-eval"
             "wasm-metadce"
             "wasm-reduce"
+            "finalize"
             "gtest"
           ] ++ pkgs.lib.optionals scope.stdenv.hostPlatform.isLinux [
             "example"

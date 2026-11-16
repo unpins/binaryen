@@ -1,0 +1,27 @@
+Tests only: match memory64 inputs on the file name, not the full path.
+
+finalize.py turns on --enable-memory64 --bigint when '64' appears in the input
+path. Under Nix the path carries a store hash that can contain "64", which
+wrongly enables those flags for ordinary tests (e.g. duplicate_imports.wat).
+nixpkgs makes the same edit to lld.py, the suite's name before 132.
+
+--- a/scripts/test/finalize.py
++++ b/scripts/test/finalize.py
+@@ -37,7 +37,7 @@
+                                ' does not exist')
+ 
+     cmd = list(shared.WASM_EMSCRIPTEN_FINALIZE)
+-    if '64' in input_path:
++    if '64' in os.path.basename(input_path):
+         cmd += ['--enable-memory64', '--bigint']
+     cmd += [input_path, '-S']
+     cmd += args_for_finalize(os.path.basename(input_path))
+@@ -66,7 +66,7 @@
+             if ext != '.out' and not os.path.exists(out_path):
+                 continue
+             cmd = shared.WASM_EMSCRIPTEN_FINALIZE + ext_args
+-            if '64' in input_path:
++            if '64' in os.path.basename(input_path):
+                 cmd += ['--enable-memory64', '--bigint']
+             cmd += [input_path, '-S']
+             cmd += args_for_finalize(os.path.basename(input_path))
