@@ -86,8 +86,6 @@ The [Releases](https://github.com/unpins/binaryen/releases) page has standalone 
   lists what it carries.
 - **No man pages** — Binaryen ships none upstream, so none are embedded. Every
   program documents its own options under `--help`.
-- **Windows** is built with mingw: Binaryen is portable C++20 with no external
-  dependency, so it cross-compiles as-is.
 - The mimalloc allocator of upstream's own Linux release binaries is not built
   in: the CMake option is off by default and nixpkgs leaves it off.
 - **Tests:** part of upstream's suite (the per-program suites, `finalize` and
